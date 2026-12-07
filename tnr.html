@@ -224,5 +224,23 @@ if(!reduce){
 
 }
 </script>
+<style>
+#to-top{position:fixed;right:20px;bottom:20px;z-index:100;width:48px;height:48px;border-radius:50%;
+  border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.4);color:#0a0a0a;cursor:pointer;display:grid;place-items:center;padding:0;
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);box-shadow:0 4px 20px rgba(0,0,0,.12);
+  opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .3s,transform .3s,background .3s}
+#to-top.show{opacity:1;transform:none;pointer-events:auto}
+#to-top:hover{transform:translateY(-3px);background:rgba(255,255,255,.7)}
+#to-top svg{width:18px;height:18px}
+</style>
+<button id="to-top" type="button" aria-label="맨 위로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+(function(){
+  var btn=document.getElementById('to-top');
+  function upd(){btn.classList.toggle('show',window.scrollY>window.innerHeight*0.6);}
+  window.addEventListener('scroll',upd,{passive:true});upd();
+  btn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+})();
+</script>
 </body>
 </html>

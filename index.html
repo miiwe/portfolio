@@ -821,8 +821,10 @@ body{font-family:"Pretendard","Noto Sans KR",-apple-system,sans-serif;-webkit-fo
 
 /* ---- chrome ---- */
 #bar{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#b88eb1,#620a59);z-index:50}
-#top{position:fixed;right:24px;bottom:24px;width:48px;height:48px;border-radius:50%;border:0;background:#620a59;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 8px 20px rgba(98,10,89,.35);opacity:0;transform:translateY(14px);transition:.3s;z-index:50}
-#top.show{opacity:1;transform:none}
+#top{position:fixed;right:20px;bottom:20px;width:48px;height:48px;border-radius:50%;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.4);color:#0a0a0a;cursor:pointer;display:grid;place-items:center;padding:0;-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);box-shadow:0 4px 20px rgba(0,0,0,.12);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .3s,transform .3s,background .3s;z-index:50}
+#top.show{opacity:1;transform:none;pointer-events:auto}
+#top:hover{transform:translateY(-3px);background:rgba(255,255,255,.7)}
+#top svg{width:18px;height:18px}
 #toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,24px);background:#111;color:#fff;font:500 14px/1 "Pretendard",sans-serif;padding:13px 20px;border-radius:999px;opacity:0;transition:.3s;z-index:60;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv,.hero-ph{opacity:1;transform:none}}
@@ -963,7 +965,7 @@ body{font-family:"Pretendard","Noto Sans KR",-apple-system,sans-serif;-webkit-fo
 </div>
 
 </div></div>
-<button id="top" aria-label="맨 위로">↑</button>
+<button id="top" type="button" aria-label="맨 위로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div id="toast"></div>
 <script>
 (function(){

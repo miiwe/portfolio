@@ -113,8 +113,25 @@
     row-gap:calc(var(--u)*36);
     font-size:calc(var(--u)*18);
   }
-  .nav a{transition:opacity .2s}
-  .nav a:hover{opacity:.45}
+  /* 메인 네비 호버: 글자 롤링 + 밑줄 + 화살표 + 나머지 흐리게 */
+  .hero .nav > *{color:var(--ink,#0a0a0a);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1),color .35s ease}
+  .nav a{position:relative;display:inline-flex;align-items:center;gap:.45em;width:max-content;padding-bottom:.18em}
+  .nav a .t{display:inline-block;overflow:hidden;vertical-align:top;line-height:1.25}
+  .nav a .t > span{display:block;position:relative;transition:transform .55s cubic-bezier(.7,0,.2,1)}
+  .nav a .t > span::after{content:attr(data-t);position:absolute;left:0;top:100%}
+  .nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;
+    transform:scaleX(0);transform-origin:right;transition:transform .5s cubic-bezier(.7,0,.2,1)}
+  .nav a .arw{display:inline-block;opacity:0;transform:translateX(-10px);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+  .nav a:hover .t > span,.nav a:focus-visible .t > span{transform:translateY(-100%)}
+  .nav a:hover::after,.nav a:focus-visible::after{transform:scaleX(1);transform-origin:left}
+  .nav a:hover .arw,.nav a:focus-visible .arw{opacity:1;transform:none}
+  @media (hover:hover){
+    .hero .nav:has(a:hover) > *{color:rgba(10,10,10,.22)}
+    .hero .nav > span:has(+ a:hover),.hero .nav > a:hover{color:var(--ink,#0a0a0a)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .nav a .t > span,.nav a::after,.nav a .arw{transition:none}
+  }
 
 
   /* ---------- PROFILE ---------- */
@@ -310,10 +327,10 @@
 <!-- 01. MAIN -->
 <section class="hero" id="main" aria-label="MINHA. 2026 Portfolio">
   <nav class="nav">
-    <span>(01.)</span><a href="#main">Main</a>
-    <span>(02.)</span><a href="#about">About</a>
-    <span>(03.)</span><a href="#works">Works</a>
-    <span>(04.)</span><a href="#contact">Contact</a>
+    <span>(01.)</span><a href="#main"><span class="t"><span data-t="Main">Main</span></span><i class="arw" aria-hidden="true">&rarr;</i></a>
+    <span>(02.)</span><a href="#about"><span class="t"><span data-t="About">About</span></span><i class="arw" aria-hidden="true">&rarr;</i></a>
+    <span>(03.)</span><a href="#works"><span class="t"><span data-t="Works">Works</span></span><i class="arw" aria-hidden="true">&rarr;</i></a>
+    <span>(04.)</span><a href="#contact"><span class="t"><span data-t="Contact">Contact</span></span><i class="arw" aria-hidden="true">&rarr;</i></a>
   </nav>
 </section>
 

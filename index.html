@@ -587,6 +587,22 @@
 #embed-view .ev-close:hover{background:#111;color:#fff}
 #embed-view iframe{flex:1;width:100%;border:0}
 html.ev-lock,html.ev-lock body{overflow:hidden!important}
+/* 프로젝트 로딩 표시 */
+#embed-view .ev-load{position:absolute;left:0;right:0;top:52px;bottom:0;z-index:2;background:#fff;color:#111;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
+#embed-view.loading .ev-load{opacity:1;visibility:visible;transition:none}
+#embed-view .ev-load-title{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+#embed-view .ev-load-title .dots i{display:inline-block;animation:evDot 1.2s infinite both}
+#embed-view .ev-load-title .dots i:nth-child(2){animation-delay:.2s}
+#embed-view .ev-load-title .dots i:nth-child(3){animation-delay:.4s}
+#embed-view .ev-load-track{position:relative;width:min(220px,50vw);height:2px;background:rgba(0,0,0,.08);overflow:hidden}
+#embed-view .ev-load-track::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:#111;animation:evBar 1.3s cubic-bezier(.6,0,.3,1) infinite}
+#embed-view .ev-load-sub{font-size:12px;color:rgba(0,0,0,.45);text-align:center;line-height:1.6}
+#embed-view .ev-load-time{font-variant-numeric:tabular-nums}
+@keyframes evBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes evDot{0%,80%,100%{opacity:.15}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#embed-view .ev-load-track::after{animation-duration:3s}#embed-view .ev-load-title .dots i{animation:none}}
 </style>
 <div id="embed-view" role="dialog" aria-label="Project view">
   <div class="ev-bar">
@@ -598,6 +614,11 @@ html.ev-lock,html.ev-lock body{overflow:hidden!important}
     <button type="button" class="ev-close" aria-label="닫기">✕ 닫기</button>
   </div>
   <iframe title="Project" allow="fullscreen"></iframe>
+  <div class="ev-load" role="status" aria-live="polite">
+    <div class="ev-load-title">Loading<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></div>
+    <div class="ev-load-track" aria-hidden="true"></div>
+    <div class="ev-load-sub">고화질 이미지가 많아 잠시 걸릴 수 있어요<br><span class="ev-load-time">0</span>초</div>
+  </div>
 </div>
 <script>
 (function(){
@@ -613,8 +634,13 @@ html.ev-lock,html.ev-lock body{overflow:hidden!important}
       blobs[u]=URL.createObjectURL(new Blob([html],{type:'text/html'}));}
     return blobs[u];
   }
-  function open(u){u=resolve(u);y=window.scrollY;f.src=u;x.href=u;setNav(false);document.documentElement.classList.add('ev-lock');v.classList.add('open');}
-  function close(restore){v.classList.remove('open');setNav(false);document.documentElement.classList.remove('ev-lock');f.src='about:blank';if(restore)window.scrollTo(0,y);}
+  var ld=v.querySelector('.ev-load-time'),ldT=null,ldStart=0,waiting=false;
+  function loadStart(){waiting=true;ldStart=Date.now();ld.textContent='0';v.classList.add('loading');
+    clearInterval(ldT);ldT=setInterval(function(){ld.textContent=Math.floor((Date.now()-ldStart)/1000);},1000);}
+  function loadEnd(){waiting=false;clearInterval(ldT);v.classList.remove('loading');}
+  f.addEventListener('load',function(){if(waiting&&f.src!=='about:blank')loadEnd();});
+  function open(u){u=resolve(u);y=window.scrollY;loadStart();f.src=u;x.href=u;setNav(false);document.documentElement.classList.add('ev-lock');v.classList.add('open');}
+  function close(restore){loadEnd();v.classList.remove('open');setNav(false);document.documentElement.classList.remove('ev-lock');f.src='about:blank';if(restore)window.scrollTo(0,y);}
   document.addEventListener('click',function(e){
     var a=e.target.closest&&e.target.closest('a[data-embed]');
     if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;

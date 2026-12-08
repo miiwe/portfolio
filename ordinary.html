@@ -309,13 +309,22 @@ html,body{margin:0;padding:0;background:#fff}
     if(Math.abs(it.y-rowY)>14){rowY=it.y;k=0;}else k++;
     it.el.style.setProperty('--d',Math.min(k*0.08,0.6)+'s');
   });
-  if(!('IntersectionObserver' in window)){items.forEach(function(it){it.el.classList.add('in');});return;}
-  var io=new IntersectionObserver(function(es){es.forEach(function(e){
-    if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
-  });},{rootMargin:'0px 0px -8% 0px',threshold:0});
-  items.forEach(function(it){io.observe(it.el);});
-  // 안전장치: 어떤 이유로든 안 보이면 4초 뒤 화면 안 요소는 표시
-  setTimeout(function(){items.forEach(function(it){var r=it.el.getBoundingClientRect();if(r.top<innerHeight)it.el.classList.add('in');});},4000);
+  // 스크롤할 때마다 화면 안에 들어온 요소를 표시 (Safari 등 모든 브라우저에서 동작)
+  var left=items.slice(), ticking=false;
+  function check(){
+    ticking=false; var vh=window.innerHeight||document.documentElement.clientHeight;
+    left=left.filter(function(it){
+      var r=it.el.getBoundingClientRect();
+      if(r.top<vh*0.92&&r.bottom>0){it.el.classList.add('in');return false;}
+      if(r.bottom<=0){it.el.classList.add('in');return false;}
+      return true;
+    });
+    if(!left.length){removeEventListener('scroll',req);removeEventListener('resize',req);}
+  }
+  function req(){if(!ticking){ticking=true;requestAnimationFrame(check);}}
+  addEventListener('scroll',req,{passive:true}); addEventListener('resize',req);
+  // 첫 화면은 살짝 늦게 시작해서 떠오르는 게 보이도록
+  requestAnimationFrame(function(){setTimeout(check,120);});
 })();
 </script>
 </body>

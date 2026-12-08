@@ -313,6 +313,13 @@ html,body{margin:0;padding:0;background:#fff}
     for(var j=i+1;j<items.length;j++){var B=items[j];
       if(A.x<B.x1-1&&B.x<A.x1-1&&A.y0<B.y1-1&&B.y0<A.y1-1)par[find(i)]=find(j);}
   });
+  // 인스타 9그리드(왼쪽 3×3)는 칸 사이가 떨어져 있어도 한 덩어리로
+  var GRID={x0:0,x1:1000,y0:6800,y1:8100}, gridFirst=-1;
+  items.forEach(function(it,i){
+    if(it.x>=GRID.x0&&it.x1<=GRID.x1&&it.y0>=GRID.y0&&it.y1<=GRID.y1){
+      if(gridFirst<0)gridFirst=i; else par[find(i)]=find(gridFirst);
+    }
+  });
   var groups={};
   items.forEach(function(it,i){var r=find(i),G=groups[r]||(groups[r]={els:[],x:1e9,y0:1e9,y1:-1e9});
     G.els.push(it);G.x=Math.min(G.x,it.x);G.y0=Math.min(G.y0,it.y0);G.y1=Math.max(G.y1,it.y1);});

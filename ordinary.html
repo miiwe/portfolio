@@ -7,9 +7,14 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="favicon.png?v=2" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<script>document.documentElement.classList.add('js')</script>
 <style>
 html,body{margin:0;padding:0;background:#fff}
 .page{display:block;width:100%;height:auto}
+/* 둥둥 떠오르는 등장 효과 */
+.js .page .rv{opacity:0;transform:translateY(48px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.js .page .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .page .rv{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -284,5 +289,34 @@ html,body{margin:0;padding:0;background:#fff}
 </defs>
 </svg>
 
+<script>
+(function(){
+  var svg=document.querySelector('.page'), root=svg&&svg.querySelector(':scope > g');
+  if(!root)return;
+  var NS='http://www.w3.org/2000/svg', items=[];
+  // 배경 흰 판을 뺀 모든 요소를 하나씩 감싸서 개별로 떠오르게
+  [].slice.call(root.children).forEach(function(el,i){
+    if(i===0&&el.tagName==='rect'&&el.getAttribute('height')==='9840')return;
+    var b; try{b=el.getBBox();}catch(e){return;}
+    var w=document.createElementNS(NS,'g'); w.setAttribute('class','rv');
+    root.insertBefore(w,el); w.appendChild(el);
+    items.push({el:w,y:b.y+b.height/2,x:b.x});
+  });
+  // 같은 줄(세로 위치가 비슷한 것)끼리는 왼쪽→오른쪽 순서로 살짝씩 늦게
+  items.sort(function(a,b){return a.y-b.y||a.x-b.x;});
+  var rowY=-1e9,k=0;
+  items.forEach(function(it){
+    if(Math.abs(it.y-rowY)>14){rowY=it.y;k=0;}else k++;
+    it.el.style.setProperty('--d',Math.min(k*0.08,0.6)+'s');
+  });
+  if(!('IntersectionObserver' in window)){items.forEach(function(it){it.el.classList.add('in');});return;}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+  });},{rootMargin:'0px 0px -8% 0px',threshold:0});
+  items.forEach(function(it){io.observe(it.el);});
+  // 안전장치: 어떤 이유로든 안 보이면 4초 뒤 화면 안 요소는 표시
+  setTimeout(function(){items.forEach(function(it){var r=it.el.getBoundingClientRect();if(r.top<innerHeight)it.el.classList.add('in');});},4000);
+})();
+</script>
 </body>
 </html>

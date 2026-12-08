@@ -303,16 +303,27 @@ html,body{margin:0;padding:0;background:#fff}
       var b=el.getBBox();
       var w=document.createElementNS(NS,'g'); w.setAttribute('class','rv');
       g.insertBefore(w,el); w.appendChild(el);
-      items.push({el:w,c:b.y+b.height/2,x:b.x,y0:b.y,y1:b.y+b.height});
+      items.push({el:w,x:b.x,x1:b.x+b.width,y0:b.y,y1:b.y+b.height});
     });
   }catch(e){showAll();return;}
-  // 한 줄 = 세로 중심이 거의 같은 요소들. 위에서부터 한 줄씩 차례로 떠오름
-  items.sort(function(a,b){return a.c-b.c;});
+  // 겹쳐 있는 요소끼리 한 덩어리로 묶기 (이미지 위 글자, 목업 등은 한번에 올라옴)
+  var par=items.map(function(_,i){return i;});
+  function find(i){while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;}
+  items.forEach(function(A,i){
+    for(var j=i+1;j<items.length;j++){var B=items[j];
+      if(A.x<B.x1-1&&B.x<A.x1-1&&A.y0<B.y1-1&&B.y0<A.y1-1)par[find(i)]=find(j);}
+  });
+  var groups={};
+  items.forEach(function(it,i){var r=find(i),G=groups[r]||(groups[r]={els:[],x:1e9,y0:1e9,y1:-1e9});
+    G.els.push(it);G.x=Math.min(G.x,it.x);G.y0=Math.min(G.y0,it.y0);G.y1=Math.max(G.y1,it.y1);});
+  var units=Object.keys(groups).map(function(k){var G=groups[k];G.c=(G.y0+G.y1)/2;return G;});
+  // 한 줄 = 세로 중심이 거의 같은 덩어리들. 위에서부터 한 줄씩 차례로 떠오름
+  units.sort(function(a,b){return a.c-b.c;});
   var rows=[];
-  items.forEach(function(it){
+  units.forEach(function(u){
     var r=rows[rows.length-1];
-    if(r&&it.c-r.c0<=8){r.els.push(it);r.y0=Math.min(r.y0,it.y0);r.y1=Math.max(r.y1,it.y1);}
-    else rows.push({els:[it],c0:it.c,y0:it.y0,y1:it.y1});
+    if(r&&u.c-r.c0<=8){r.els.push(u);r.y0=Math.min(r.y0,u.y0);r.y1=Math.max(r.y1,u.y1);}
+    else rows.push({els:[u],c0:u.c,y0:u.y0,y1:u.y1});
   });
   rows.sort(function(a,b){return a.y0-b.y0;});
   var next=0, STEP=120, slot=0;
@@ -324,9 +335,9 @@ html,body{margin:0;padding:0;background:#fff}
     if(se.scrollHeight-(se.scrollTop+vh)<40)limit=1e9;   // 맨 아래면 남은 것 모두
     while(next<rows.length&&sr.top+rows[next].y0*k<limit){
       var row=rows[next].els.slice().sort(function(a,b){return a.x-b.x;});
-      if(sr.top+rows[next].y1*k<0){row.forEach(function(it){show(it.el,0);});next++;continue;}
+      if(sr.top+rows[next].y1*k<0){row.forEach(function(u){u.els.forEach(function(it){show(it.el,0);});});next++;continue;}
       var start=Math.max(now,slot), d=start-now;
-      row.forEach(function(it,j){show(it.el,d+j*80);});   // 같은 줄은 왼쪽 → 오른쪽
+      row.forEach(function(u,j){u.els.forEach(function(it){show(it.el,d+j*80);});});   // 같은 줄은 왼쪽 → 오른쪽, 겹친 덩어리는 동시에
       slot=start+(row.length-1)*80+STEP;
       next++;
     }

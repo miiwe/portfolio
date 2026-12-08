@@ -637,6 +637,8 @@ html.ev-lock,html.ev-lock body{overflow:hidden!important}
     if(u.charAt(0)!=='#')return u;
     if(!blobs[u]){var el=document.querySelector(u);
       var html=el.textContent.split('@@SCRIPT_END@@').join('</').split('@@COMMENT_OPEN@@').join('<!--');
+      var base=new URL('.',location.href).href; // blob 문서는 상대 경로를 못 찾으므로 assets 경로를 절대 경로로
+      html=html.split('src="assets/').join('src="'+base+'assets/').split('url(assets/').join('url('+base+'assets/');
       blobs[u]=URL.createObjectURL(new Blob([html],{type:'text/html'}));}
     return blobs[u];
   }

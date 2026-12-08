@@ -11,10 +11,10 @@
 <style>
 html,body{margin:0;padding:0;background:#fff}
 .page{display:block;width:100%;height:auto}
-/* 둥둥 떠오르는 등장 효과 */
-.js .page .rv{opacity:0;transform:translateY(48px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+/* float-up reveal (SUIT과 같은 방식, JS가 돌 때만) */
+.js .page .rv{opacity:0;transform:translateY(40px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
 .js .page .rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.js .page .rv{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.js .page .rv{opacity:1!important;transform:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -291,40 +291,55 @@ html,body{margin:0;padding:0;background:#fff}
 
 <script>
 (function(){
-  var svg=document.querySelector('.page'), root=svg&&svg.querySelector(':scope > g');
-  if(!root)return;
+  var svg=document.querySelector('.page'), root=document.documentElement, g=svg&&svg.querySelector('g');
+  if(!g)return;
   var NS='http://www.w3.org/2000/svg', items=[];
-  // 배경 흰 판을 뺀 모든 요소를 하나씩 감싸서 개별로 떠오르게
-  [].slice.call(root.children).forEach(function(el,i){
-    if(i===0&&el.tagName==='rect'&&el.getAttribute('height')==='9840')return;
-    var b; try{b=el.getBBox();}catch(e){return;}
-    var w=document.createElementNS(NS,'g'); w.setAttribute('class','rv');
-    root.insertBefore(w,el); w.appendChild(el);
-    items.push({el:w,y:b.y+b.height/2,x:b.x});
-  });
-  // 같은 줄(세로 위치가 비슷한 것)끼리는 왼쪽→오른쪽 순서로 살짝씩 늦게
-  items.sort(function(a,b){return a.y-b.y||a.x-b.x;});
-  var rowY=-1e9,k=0;
-  items.forEach(function(it){
-    if(Math.abs(it.y-rowY)>14){rowY=it.y;k=0;}else k++;
-    it.el.style.setProperty('--d',Math.min(k*0.08,0.6)+'s');
-  });
-  // 스크롤할 때마다 화면 안에 들어온 요소를 표시 (Safari 등 모든 브라우저에서 동작)
-  var left=items.slice(), ticking=false;
-  function check(){
-    ticking=false; var vh=window.innerHeight||document.documentElement.clientHeight;
-    left=left.filter(function(it){
-      var r=it.el.getBoundingClientRect();
-      if(r.top<vh*0.92&&r.bottom>0){it.el.classList.add('in');return false;}
-      if(r.bottom<=0){it.el.classList.add('in');return false;}
-      return true;
+  function showAll(){items.forEach(function(it){it.el.classList.add('in');});}
+  try{
+    // 배경 흰 판을 뺀 요소를 하나씩 감싸기
+    [].slice.call(g.childNodes).forEach(function(el){
+      if(el.nodeType!==1)return;
+      if(el.tagName.toLowerCase()==='rect'&&el.getAttribute('height')==='9840')return;
+      var b=el.getBBox();
+      var w=document.createElementNS(NS,'g'); w.setAttribute('class','rv');
+      g.insertBefore(w,el); w.appendChild(el);
+      items.push({el:w,c:b.y+b.height/2,x:b.x,y0:b.y,y1:b.y+b.height});
     });
-    if(!left.length){removeEventListener('scroll',req);removeEventListener('resize',req);}
+  }catch(e){showAll();return;}
+  // 한 줄 = 세로 중심이 거의 같은 요소들. 위에서부터 한 줄씩 차례로 떠오름
+  items.sort(function(a,b){return a.c-b.c;});
+  var rows=[];
+  items.forEach(function(it){
+    var r=rows[rows.length-1];
+    if(r&&it.c-r.c0<=8){r.els.push(it);r.y0=Math.min(r.y0,it.y0);r.y1=Math.max(r.y1,it.y1);}
+    else rows.push({els:[it],c0:it.c,y0:it.y0,y1:it.y1});
+  });
+  rows.sort(function(a,b){return a.y0-b.y0;});
+  var next=0, STEP=120, slot=0;
+  function show(el,d){if(d<=0)el.classList.add('in');else setTimeout(function(){el.classList.add('in');},d);}
+  function check(){
+    if(next>=rows.length)return;
+    var vh=window.innerHeight||root.clientHeight, sr=svg.getBoundingClientRect(), k=sr.width/1920;
+    var se=document.scrollingElement||root, limit=vh*0.92, now=Date.now();
+    if(se.scrollHeight-(se.scrollTop+vh)<40)limit=1e9;   // 맨 아래면 남은 것 모두
+    while(next<rows.length&&sr.top+rows[next].y0*k<limit){
+      var row=rows[next].els.slice().sort(function(a,b){return a.x-b.x;});
+      if(sr.top+rows[next].y1*k<0){row.forEach(function(it){show(it.el,0);});next++;continue;}
+      var start=Math.max(now,slot), d=start-now;
+      row.forEach(function(it,j){show(it.el,d+j*80);});   // 같은 줄은 왼쪽 → 오른쪽
+      slot=start+(row.length-1)*80+STEP;
+      next++;
+    }
   }
-  function req(){if(!ticking){ticking=true;requestAnimationFrame(check);}}
-  addEventListener('scroll',req,{passive:true}); addEventListener('resize',req);
-  // 첫 화면은 살짝 늦게 시작해서 떠오르는 게 보이도록
-  requestAnimationFrame(function(){setTimeout(check,120);});
+  var ok=false, ticking=false;
+  function frame(){ticking=false;try{check();ok=true;}catch(e){showAll();}}
+  function req(){if(!ticking){ticking=true;requestAnimationFrame(frame);}}
+  window.addEventListener('scroll',req,{passive:true});
+  window.addEventListener('resize',req);
+  window.addEventListener('load',req);
+  setTimeout(req,150);
+  // 안전장치: 효과가 아예 못 돌면 내용은 보이게
+  setTimeout(function(){if(!ok)showAll();},3000);
 })();
 </script>
 </body>
